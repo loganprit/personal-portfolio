@@ -52,9 +52,11 @@ This is a TanStack Start portfolio. Keep this file limited to stable constraints
 - Reviewers are read-only: preserve source, lockfiles, and shared dependencies.
   If Bun or dependencies are unavailable, report that to the orchestrator, who
   owns dependency setup; do not substitute another package manager.
-- Obtain independent Astra approval on the exact final commit. Use one reviewer
-  for small changes; split independent review work only when substantial.
-  Address substantive findings and repeat review after any later change.
+- For code reviews, including final review of delegated implementation, follow `~/.agents/skills/sol-loop/SKILL.md`.
 - Before merge, confirm the intended PR base, passing required checks, resolved
   review threads, and approval of the current head. Merge only when Logan has
   authorized it; an existing explicit merge instruction does not need repeating.
+
+## Keep going
+
+Before you stop, ask yourself: "Is there a next step the user would want me to take?" If so, keep going until the requested work is complete. Stay within the user's authorized scope and pause when required approval or missing information blocks the next step.
