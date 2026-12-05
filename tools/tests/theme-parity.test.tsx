@@ -6,25 +6,32 @@ import vm from "node:vm";
 import { themeScript } from "../../src/lib/theme-script.ts";
 import { getStoredTheme } from "../../src/components/theme/ThemeToggle.tsx";
 
+// "write-blocked" storage reads but throws on writes, as in some private modes.
+type StorageMode = "ok" | "write-blocked" | "blocked";
+
 type Case = {
   search: string;
   stored: string | null;
   dark: boolean;
-  blocked: boolean;
+  storageMode: StorageMode;
 };
 
-function storage({ stored, blocked }: Case) {
+function storage({ stored, storageMode }: Case) {
   const values = new Map(stored === null ? [] : [["theme", stored]]);
+  const unavailable = () => {
+    throw new Error("storage unavailable");
+  };
   return {
     getItem(key: string) {
-      if (blocked) throw new Error("storage unavailable");
+      if (storageMode === "blocked") unavailable();
       return values.get(key) ?? null;
     },
     setItem(key: string, value: string) {
-      if (blocked) throw new Error("storage unavailable");
+      if (storageMode !== "ok") unavailable();
       values.set(key, String(value));
     },
     removeItem(key: string) {
+      if (storageMode !== "ok") unavailable();
       values.delete(key);
     },
   };
@@ -58,21 +65,24 @@ function bootTheme(input: Case) {
     removeAttribute() {},
     style: { colorScheme: "", setProperty() {} },
   };
+  const document = { documentElement: root };
   vm.runInNewContext(themeScript, {
     ...window,
     window,
-    document: { documentElement: root },
+    document,
     navigator: { platform: "Linux", maxTouchPoints: 0 },
     URLSearchParams,
     setTimeout: () => 0,
   });
-  return { theme: classes.has("dark") ? "dark" : "light", window };
+  return { theme: classes.has("dark") ? "dark" : "light", window, document };
 }
 
-function toggleTheme(input: Case, window: ReturnType<typeof browser>) {
-  // ThemeToggle reads the same browser the boot script just ran in.
+function toggleTheme(input: Case, boot: ReturnType<typeof bootTheme>) {
+  // ThemeToggle reads the same browser and document the boot script ran in.
+  const { window, document } = boot;
   Object.assign(globalThis, {
     window,
+    document,
     localStorage: window.localStorage,
     location: window.location,
   });
@@ -84,11 +94,11 @@ function toggleTheme(input: Case, window: ReturnType<typeof browser>) {
 for (const search of ["", "?theme=dark", "?theme=light", "?theme=sepia"]) {
   for (const stored of [null, "light", "dark", "system", "sepia"]) {
     for (const dark of [false, true]) {
-      for (const blocked of [false, true]) {
-        const input = { search, stored, dark, blocked };
+      for (const storageMode of ["ok", "write-blocked", "blocked"] as const) {
+        const input = { search, stored, dark, storageMode };
         const boot = bootTheme(input);
         assert.equal(
-          toggleTheme(input, boot.window),
+          toggleTheme(input, boot),
           boot.theme,
           `ThemeToggle disagrees with the boot script for ${JSON.stringify(input)}`,
         );

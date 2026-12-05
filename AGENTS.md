@@ -14,6 +14,8 @@ relevant checks. Report anything you couldn't verify.
   URL and report that URL to Logan. Prefer the `agent-browser` skill; otherwise
   use T3 Code's `preview_*` tools before declaring browser checks unavailable.
 - `tmp/` is scratch or vendor material, not production source.
+- Read `PRODUCT.md` before writing or revising site copy or sections, and
+  `DESIGN.md` before adding a section or redesigning visuals.
 
 ## Ticket Work and Review
 
@@ -37,7 +39,4 @@ relevant checks. Report anything you couldn't verify.
 
 ## Keep going
 
-Before you stop, ask yourself: "Is there a next step the user would want me to
-take?" If so, keep going until the requested work is complete. Stay within the
-user's authorized scope and pause when required approval or missing information
-blocks the next step.
+Before you stop, ask yourself: "Is there a next step the user would want me to take?" If so, keep going until the requested work is complete. Stay within the user's authorized scope and pause when required approval or missing information blocks the next step.

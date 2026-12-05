@@ -28,3 +28,6 @@
 # local scratch files
 /tmp/
 /.posthog-wizard-cache/
+
+# Temporary __root.tsx copies from tools/tests/root-document.test.tsx
+tools/tests/.root-variants-*/
