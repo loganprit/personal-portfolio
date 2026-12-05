@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 
 type Theme = "light" | "dark" | "system";
 
-function getStoredTheme(): Theme {
+export function getStoredTheme(): Theme {
   try {
     const theme = localStorage.getItem("theme");
     return theme === "light" || theme === "dark" ? theme : "system";
