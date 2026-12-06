@@ -20,5 +20,5 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "new-design", "tools"]
+  "exclude": ["node_modules", "new-design", "tools/oxlint"]
 }

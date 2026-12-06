@@ -35,7 +35,8 @@ export interface PersonalInfo {
   email: string;
   avatar: string;
   shortBio: string;
-  resumeUrl: string;
+  /** Resume links go through the redirect route, never the PDF directly. */
+  resumeUrl: "/api/resume";
   socials: SocialLink[];
   bio: BioSection[];
   skills: string[];
