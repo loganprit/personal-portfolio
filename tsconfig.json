@@ -20,10 +20,5 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": [
-    "node_modules",
-    "new-design",
-    "tools/oxlint",
-    "tools/tests/.root-variants-*"
-  ]
+  "exclude": ["node_modules", "new-design", "tools/oxlint"]
 }

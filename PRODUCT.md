@@ -19,6 +19,10 @@ Apple software stay visible.
 **Never invent** employers, projects, testimonials, benchmarks, credentials, or
 results. None beyond `src/data/` are on hand.
 
+**Education:** Logan studied chemical engineering at UL Lafayette through
+December 2022 but did not graduate or complete a degree; never call it a degree
+or graduation.
+
 ## Principles
 
 - Make professional fit clear within a quick scan.

@@ -5,11 +5,12 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Visitor, parseSync } from "oxc-parser";
 import { education } from "../../src/data/education.ts";
 import { personal } from "../../src/data/personal.ts";
 
-const root = new URL("../../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 function sourceFiles(dir: string): string[] {
@@ -49,6 +50,9 @@ export const degreeClaims = [
   /\bB\.\s?Sc?\b\.?/,
   /\bBSc\b/,
   /\bBS\b(?=\.?,?\s*(?:in\b|of\b|Chem|degree))/,
+  // "Graduated from UL Lafayette", "Lafayette graduate", "graduated in chemical engineering".
+  /\bgraduat\w*\b[^.\n]{0,80}\b(?:Lafayette|ULL?|chemical engineering)\b/i,
+  /\b(?:Lafayette|ULL?|chemical engineering)\b[^.\n]{0,80}\bgraduat/i,
 ];
 
 export function guardrailViolations(path: string, source: string): string[] {
@@ -131,11 +135,15 @@ if (import.meta.main) {
   assert.equal(personal.name, "Logan Pritchett");
   assert.equal(personal.email, "contact@loganpritchett.me");
   assert.deepEqual(missingSocials(personal.socials), []);
-  assert(
-    copyOf("src/routes/index.tsx", read("src/routes/index.tsx"))
-      .join("\n")
-      .includes("https://loganpritchett.me/"),
-    "src/routes/index.tsx lost the canonical site URL",
+  const { Route: home } = await import("../../src/routes/index.tsx");
+  // SAFETY: the home route's head() reads none of its context argument; if it
+  // starts to, the empty object makes this call throw instead of passing.
+  const head = await home.options.head?.({} as never);
+  const canonical = head?.links?.filter((link) => link?.rel === "canonical");
+  assert.deepEqual(
+    canonical,
+    [{ rel: "canonical", href: "https://loganpritchett.me/" }],
+    "the home route's canonical link must be https://loganpritchett.me/",
   );
 
   console.log(`Guardrail checks pass (${sources.length} source files).`);

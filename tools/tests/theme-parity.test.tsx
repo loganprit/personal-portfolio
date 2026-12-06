@@ -1,10 +1,15 @@
-// The pre-hydration theme script and ThemeToggle must resolve the same theme for
-// the same URL, storage, and system preference, or the toggle reverts the boot
-// theme after hydration. Run with: bun tools/tests/theme-parity.test.tsx
+// The pre-hydration theme script and the mounted ThemeToggle must land on the
+// same theme for the same URL, storage, and system preference, or the toggle
+// reverts the boot theme after hydration. Runs both in a happy-dom browser.
+// Run with: bun tools/tests/theme-parity.test.tsx
 import assert from "node:assert/strict";
-import vm from "node:vm";
+import { runInThisContext } from "node:vm";
+import { GlobalRegistrator } from "@happy-dom/global-registrator";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { ThemeProvider } from "../../src/components/theme/ThemeProvider.tsx";
+import { ThemeToggle } from "../../src/components/theme/ThemeToggle.tsx";
 import { themeScript } from "../../src/lib/theme-script.ts";
-import { getStoredTheme } from "../../src/components/theme/ThemeToggle.tsx";
 
 // "write-blocked" storage reads but throws on writes, as in some private modes.
 type StorageMode = "ok" | "write-blocked" | "blocked";
@@ -16,79 +21,84 @@ type Case = {
   storageMode: StorageMode;
 };
 
-function storage({ stored, storageMode }: Case) {
+function storage({ stored, storageMode }: Case): Storage {
   const values = new Map(stored === null ? [] : [["theme", stored]]);
   const unavailable = () => {
     throw new Error("storage unavailable");
   };
   return {
-    getItem(key: string) {
+    getItem(key) {
       if (storageMode === "blocked") unavailable();
       return values.get(key) ?? null;
     },
-    setItem(key: string, value: string) {
+    setItem(key, value) {
       if (storageMode !== "ok") unavailable();
       values.set(key, String(value));
     },
-    removeItem(key: string) {
+    removeItem(key) {
       if (storageMode !== "ok") unavailable();
       values.delete(key);
     },
-  };
-}
-
-function browser(input: Case) {
-  const location = {
-    search: input.search,
-    href: `https://loganpritchett.me/${input.search}`,
-  };
-  return {
-    localStorage: storage(input),
-    location,
-    history: { state: null, replaceState() {} },
-    innerHeight: 800,
-    matchMedia: () => ({ matches: input.dark }),
-    addEventListener() {},
-  };
-}
-
-function bootTheme(input: Case) {
-  const classes = new Set<string>();
-  const window = browser(input);
-  const root = {
-    classList: {
-      add: (...names: string[]) => names.forEach((name) => classes.add(name)),
-      remove: (...names: string[]) =>
-        names.forEach((name) => classes.delete(name)),
+    clear: () => values.clear(),
+    key: (index) => [...values.keys()][index] ?? null,
+    get length() {
+      return values.size;
     },
-    getAttributeNames: () => [],
-    removeAttribute() {},
-    style: { colorScheme: "", setProperty() {} },
   };
-  const document = { documentElement: root };
-  vm.runInNewContext(themeScript, {
-    ...window,
-    window,
-    document,
-    navigator: { platform: "Linux", maxTouchPoints: 0 },
-    URLSearchParams,
-    setTimeout: () => 0,
-  });
-  return { theme: classes.has("dark") ? "dark" : "light", window, document };
 }
 
-function toggleTheme(input: Case, boot: ReturnType<typeof bootTheme>) {
-  // ThemeToggle reads the same browser and document the boot script ran in.
-  const { window, document } = boot;
-  Object.assign(globalThis, {
-    window,
-    document,
-    localStorage: window.localStorage,
-    location: window.location,
+function documentTheme() {
+  const { classList } = document.documentElement;
+  if (classList.contains("dark") && !classList.contains("light")) return "dark";
+  if (classList.contains("light") && !classList.contains("dark")) {
+    return "light";
+  }
+  return `ambiguous "${document.documentElement.className}"`;
+}
+
+// Boots a fresh page, then mounts the toggle the way RootLayout does.
+async function themes(input: Case) {
+  GlobalRegistrator.register({
+    url: `https://loganpritchett.me/${input.search}`,
   });
-  const theme = getStoredTheme();
-  if (theme !== "system") return theme;
-  return input.dark ? "dark" : "light";
+  try {
+    const browser = {
+      localStorage: storage(input),
+      matchMedia: (query: string) => ({
+        matches: query.includes("dark") && input.dark,
+        media: query,
+        addEventListener() {},
+        removeEventListener() {},
+      }),
+    };
+    for (const target of [globalThis, window]) {
+      Object.defineProperties(target, {
+        localStorage: { value: browser.localStorage, configurable: true },
+        matchMedia: { value: browser.matchMedia, configurable: true },
+      });
+    }
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+    // The inline <head> script runs as a classic script in page scope.
+    runInThisContext(themeScript);
+    const boot = documentTheme();
+
+    const root = createRoot(
+      document.body.appendChild(document.createElement("div")),
+    );
+    await act(async () =>
+      root.render(
+        <ThemeProvider>
+          <ThemeToggle />
+        </ThemeProvider>,
+      ),
+    );
+    const mounted = documentTheme();
+    await act(async () => root.unmount());
+    return { boot, mounted };
+  } finally {
+    await GlobalRegistrator.unregister();
+  }
 }
 
 for (const search of ["", "?theme=dark", "?theme=light", "?theme=sepia"]) {
@@ -96,15 +106,20 @@ for (const search of ["", "?theme=dark", "?theme=light", "?theme=sepia"]) {
     for (const dark of [false, true]) {
       for (const storageMode of ["ok", "write-blocked", "blocked"] as const) {
         const input = { search, stored, dark, storageMode };
-        const boot = bootTheme(input);
+        const { boot, mounted } = await themes(input);
+        assert.match(
+          boot,
+          /^(light|dark)$/,
+          `boot script: ${JSON.stringify(input)}`,
+        );
         assert.equal(
-          toggleTheme(input, boot),
-          boot.theme,
-          `ThemeToggle disagrees with the boot script for ${JSON.stringify(input)}`,
+          mounted,
+          boot,
+          `ThemeToggle changed the boot theme for ${JSON.stringify(input)}`,
         );
       }
     }
   }
 }
 
-console.log("Theme boot script and ThemeToggle agree.");
+console.log("Theme boot script and mounted ThemeToggle agree.");

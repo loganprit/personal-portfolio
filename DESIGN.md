@@ -31,6 +31,11 @@ is the source of truth for values; this file holds the intent the CSS can't stat
   rewriting them, so that boundary is intentional, not a licence to round the
   manual.
 
+## Every addition
+
+Any new surface, text role, rule, or action needs a deliberate light and dark
+counterpart, reduced-motion support, and keyboard access.
+
 ## Narrow screens
 
 Never hide the route strip, the timeline, the contact path, the theme control,

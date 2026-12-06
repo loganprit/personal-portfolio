@@ -2,8 +2,6 @@
 // rather than its source text, so comments and import aliases can't fool them.
 // Run with: bun tools/tests/root-document.test.tsx
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import {
   Children,
   isValidElement,
@@ -128,67 +126,27 @@ async function violations(route: RootRoute) {
   return [...shellViolations(route), ...(await themeProviderViolations(route))];
 }
 
-const rootSource = readFileSync(
-  new URL("../../src/routes/__root.tsx", import.meta.url),
-  "utf8",
-);
-const variantsDir = mkdtempSync(
-  join(new URL(".", import.meta.url).pathname, ".root-variants-"),
-);
+const { Route } = await import("../../src/routes/__root.tsx");
+assert.deepEqual(await violations(Route), []);
 
-// Loads a copy of __root.tsx after `edit` and returns its violations.
-async function variant(name: string, edit: (source: string) => string) {
-  const source = edit(rootSource);
-  assert.notEqual(source, rootSource, `${name}: the edit didn't apply`);
-  const path = join(variantsDir, `${name}.tsx`);
-  writeFileSync(path, source);
-  const { Route } = await import(path);
-  return violations(Route);
-}
-
-const bootTag = "<script dangerouslySetInnerHTML={{ __html: themeScript }} />";
-
-try {
-  const { Route } = await import("../../src/routes/__root.tsx");
-  assert.deepEqual(await violations(Route), []);
-
-  // Regression cases from review: each bypass must fail, each rename must pass.
-  const failing = {
-    "commented-out-boot-script": (source: string) =>
-      source.replace(bootTag, `{/* ${bootTag} */}`),
-    "boot-script-before-head-with-attributes": (source: string) =>
-      source
-        .replace(bootTag, "")
-        .replace("<head>", `${bootTag}\n      <head data-x="1">`),
-    "boot-script-after-head-content": (source: string) =>
-      source
-        .replace(bootTag, "")
-        .replace("<HeadContent />", `<HeadContent />\n        ${bootTag}`),
-    "hydration-warning-false": (source: string) =>
-      source.replace(
-        "suppressHydrationWarning>",
-        "suppressHydrationWarning={false}>",
-      ),
-    "theme-provider-removed": (source: string) =>
-      source
-        .replace("<ThemeProvider>", "<>")
-        .replace("</ThemeProvider>", "</>"),
-  };
-  for (const [name, edit] of Object.entries(failing)) {
-    assert.notDeepEqual(await variant(name, edit), [], `${name} should fail`);
-  }
-  assert.deepEqual(
-    await variant("renamed-imports", (source) =>
-      source
-        .replace("{ themeScript }", "{ themeScript as bootScript }")
-        .replace("__html: themeScript", "__html: bootScript")
-        .replace("  HeadContent,\n", "  HeadContent as Head,\n")
-        .replace("<HeadContent />", "<Head />"),
-    ),
+// Regression fixtures from review, fixed copies rather than edits of __root.tsx
+// so refactoring the real route can't break them: each bypass must fail, and
+// renamed imports must pass.
+const fixture = async (name: string): Promise<RootRoute> =>
+  (await import(`./fixtures/root-document/${name}.tsx`)).Route;
+for (const name of [
+  "commented-out-boot-script",
+  "boot-script-before-head",
+  "boot-script-after-head-content",
+  "hydration-warning-false",
+  "theme-provider-removed",
+]) {
+  assert.notDeepEqual(
+    await violations(await fixture(name)),
     [],
+    `${name} should fail`,
   );
-} finally {
-  rmSync(variantsDir, { recursive: true, force: true });
 }
+assert.deepEqual(await violations(await fixture("renamed-imports")), []);
 
 console.log("Root document keeps the theme boot script and ThemeProvider.");

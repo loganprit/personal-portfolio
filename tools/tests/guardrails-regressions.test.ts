@@ -14,6 +14,7 @@ const clean = [
   "// Logan did not complete a bachelor's degree; see education.ts.\nexport const a = 1;",
   "/* Old link: /resume.pdf */\nexport const href = personal.resumeUrl;",
   'export const label = "Chemical Engineering";',
+  'export const d = "Studied chemical engineering at UL Lafayette through December 2022.";',
   'export const Badge = () => <span className="bs-tight">CSS</span>;',
 ];
 for (const source of clean) {
@@ -28,6 +29,8 @@ const degreeClaims = [
   'export const label = "Bachelor of Science";',
   "export const label = `Earned a degree in ${field}`;",
   "export const Line = () => <p>Chemical engineering degree, 2022</p>;",
+  'export const d = "Graduated from UL Lafayette in Chemical Engineering in December 2022";',
+  "export const Line = () => <p>UL Lafayette graduate, 2022</p>;",
 ];
 for (const source of degreeClaims) {
   assert.deepEqual(
