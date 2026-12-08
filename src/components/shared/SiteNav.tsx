@@ -23,7 +23,7 @@ export function SiteNav() {
         window.scrollY > 0 &&
         window.scrollY + window.innerHeight >=
           document.documentElement.scrollHeight - 2;
-      const section = [...HOME_SECTIONS].reverse().find(({ id }) => {
+      const section = HOME_SECTIONS.findLast(({ id }) => {
         const element = document.getElementById(id);
         return (
           element &&

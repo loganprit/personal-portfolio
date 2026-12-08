@@ -45,7 +45,10 @@ function WorkRoleBody({ entry }: { entry: WorkEntry }) {
               key={achievement}
               className="text-sm text-muted-foreground flex gap-2"
             >
-              <span className="text-accent dark:text-accent-light shrink-0">
+              <span
+                aria-hidden="true"
+                className="text-accent dark:text-accent-light shrink-0"
+              >
                 &bull;
               </span>
               {achievement}
@@ -221,7 +224,7 @@ export function ExperienceTabs({
       : [];
 
   return (
-    <section id={id} className={cn("", className)}>
+    <section id={id} tabIndex={-1} className={cn("", className)}>
       <h2 className="manual-experience-heading">Experience</h2>
       <div className="max-w-3xl mx-auto px-4 sm:px-6">
         {/* Sliding pill toggle */}
@@ -385,7 +388,10 @@ export function ExperienceTabs({
                           key={achievement}
                           className="text-sm text-muted-foreground flex gap-2"
                         >
-                          <span className="text-accent dark:text-accent-light shrink-0">
+                          <span
+                            aria-hidden="true"
+                            className="text-accent dark:text-accent-light shrink-0"
+                          >
                             &bull;
                           </span>
                           {achievement}
