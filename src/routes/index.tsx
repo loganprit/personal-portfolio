@@ -63,7 +63,7 @@ function Home() {
   return (
     <div className="field-manual min-h-screen">
       <main id="main-content" tabIndex={-1}>
-        <section id="hero" className="manual-hero" aria-labelledby="name">
+        <section id="hero" tabIndex={-1} className="manual-hero">
           <div className="manual-sheet">
             <div className="manual-paper" aria-hidden="true" />
             <div className="manual-copy">
@@ -163,7 +163,11 @@ function Home() {
             )}
           </Await>
 
-          <section id="story" className="manual-section story-sheet">
+          <section
+            id="story"
+            tabIndex={-1}
+            className="manual-section story-sheet"
+          >
             <header className="manual-section-heading">
               <h2>The route here wasn’t linear.</h2>
             </header>
@@ -177,7 +181,11 @@ function Home() {
             </div>
           </section>
 
-          <section id="skills" className="manual-section skills-sheet">
+          <section
+            id="skills"
+            tabIndex={-1}
+            className="manual-section skills-sheet"
+          >
             <header className="manual-section-heading">
               <h2>Tools I reach for.</h2>
             </header>
@@ -188,7 +196,11 @@ function Home() {
             </ul>
           </section>
 
-          <section id="contact" className="manual-section contact-sheet">
+          <section
+            id="contact"
+            tabIndex={-1}
+            className="manual-section contact-sheet"
+          >
             <div>
               <h2>Have a hard problem worth solving?</h2>
               <p>
@@ -223,6 +235,7 @@ function ExperienceFallback() {
   return (
     <section
       id="experience"
+      tabIndex={-1}
       aria-busy="true"
       aria-label="Loading experience"
       className="manual-section manual-loading"

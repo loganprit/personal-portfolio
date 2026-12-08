@@ -21,6 +21,14 @@ function applyTheme(theme: Theme) {
         ? "dark"
         : "light"
       : theme;
+  const otherTheme = resolvedTheme === "dark" ? "light" : "dark";
+  if (
+    root.classList.contains(resolvedTheme) &&
+    !root.classList.contains(otherTheme) &&
+    root.style.colorScheme === resolvedTheme
+  ) {
+    return;
+  }
   const css = document.createElement("style");
 
   css.textContent = "*,*::before,*::after{transition:none!important}";
