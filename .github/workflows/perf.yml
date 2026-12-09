@@ -1,0 +1,59 @@
+name: Performance Benchmark
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: perf-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+        env:
+          VITE_PUBLIC_POSTHOG_PROJECT_TOKEN: phc_ci_budget_check
+          VITE_PUBLIC_POSTHOG_HOST: https://us.i.posthog.com
+      - name: Install agent-browser Chromium
+        run: bunx agent-browser@0.36.0 install --with-deps
+      - name: Run browser benchmark (advisory)
+        id: bench
+        continue-on-error: true
+        run: |
+          bun run perf:bench --runs=5 --rtt=80 > /tmp/perf-report.md
+          cat /tmp/perf-report.md
+      - name: Post sticky PR comment
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          [ -s /tmp/perf-report.md ] || exit 0
+          MARKER="<!-- perf-benchmark:summary -->"
+          {
+            echo "$MARKER"
+            cat /tmp/perf-report.md
+          } > /tmp/perf-comment.md
+          EXISTING_ID=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+            --jq ".[] | select(.body | contains(\"${MARKER}\")) | .id" | head -n 1)
+          if [ -n "$EXISTING_ID" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${EXISTING_ID}" \
+              -F body=@/tmp/perf-comment.md >/dev/null
+          else
+            gh pr comment "$PR_NUMBER" --body-file /tmp/perf-comment.md
+          fi
