@@ -2,6 +2,47 @@ import type { PostHog } from "posthog-js";
 
 let client: Promise<PostHog | null> | undefined;
 
+export function scheduleAfterLoad(task: () => void): () => void {
+  if (import.meta.env.SSR) return () => {};
+
+  let idleId: number | undefined;
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  let cancelled = false;
+
+  const scheduleIdle = () => {
+    if (cancelled) return;
+    if ("requestIdleCallback" in window) {
+      idleId = window.requestIdleCallback(
+        () => {
+          if (!cancelled) task();
+        },
+        { timeout: 2500 },
+      );
+      return;
+    }
+    timeoutId = setTimeout(() => {
+      if (!cancelled) task();
+    }, 1000);
+  };
+
+  if (document.readyState === "complete") {
+    scheduleIdle();
+  } else {
+    window.addEventListener("load", scheduleIdle, { once: true });
+  }
+
+  return () => {
+    cancelled = true;
+    window.removeEventListener("load", scheduleIdle);
+    if (idleId !== undefined && "cancelIdleCallback" in window) {
+      window.cancelIdleCallback(idleId);
+    }
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
+  };
+}
+
 export function initializeAnalytics(): Promise<PostHog | null> {
   const token = import.meta.env.VITE_PUBLIC_POSTHOG_PROJECT_TOKEN;
   const host = import.meta.env.VITE_PUBLIC_POSTHOG_HOST;

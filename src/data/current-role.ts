@@ -15,6 +15,6 @@ export const currentRole: CurrentRole = {
     "Express.js",
     "MongoDB",
   ],
-  logo: "/logos/floqast.png",
+  logo: "/logos/floqast.webp",
   logoFill: true,
 };

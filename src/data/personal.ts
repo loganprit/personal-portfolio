@@ -6,7 +6,7 @@ export const personal: PersonalInfo = {
   headline: "software engineer based in Orange, Texas",
   location: "Remote",
   email: "contact@loganpritchett.me",
-  avatar: "/images/profile.jpg",
+  avatar: "/images/profile-560.webp",
   shortBio:
     "Full-stack engineer with a bias toward backend systems. I build macOS apps, terminal tools, and agents for fun.",
   resumeUrl: "/api/resume",
