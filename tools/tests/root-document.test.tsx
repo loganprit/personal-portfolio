@@ -36,7 +36,7 @@ declare const Bun: {
 Bun.plugin({
   name: "root-document-test",
   setup(build) {
-    build.onResolve({ filter: /\?url$/ }, ({ path }) => ({
+    build.onResolve({ filter: /\?(url|inline-ssr)$/ }, ({ path }) => ({
       path,
       namespace: "asset-url",
     }));

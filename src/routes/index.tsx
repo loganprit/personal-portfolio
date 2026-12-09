@@ -1,21 +1,26 @@
-import {
-  Await,
-  createFileRoute,
-  stripSearchParams,
-} from "@tanstack/react-router";
+import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { ArrowRight, FileText, Github } from "lucide-react";
 import { captureEvent } from "@/lib/analytics";
 import { ExperienceTabsFromSearch } from "@/components/shared/ExperienceTabsFromSearch";
 import { SiteFooter } from "@/components/shared/SiteFooter";
 import { currentRole } from "@/data/current-role";
-import { getExperienceTimelines } from "@/data/experience.functions";
+import { education } from "@/data/education";
 import { personal } from "@/data/personal";
-import { selectedFloqastOutcomes } from "@/data/work-history";
+import { experiences, selectedFloqastOutcomes } from "@/data/work-history";
 import {
   PageStagger,
   ExperienceStagger,
 } from "@/components/shared/PageStagger";
-import { parseExperienceSearch } from "@/lib/experience";
+import {
+  parseExperienceSearch,
+  type ExperienceTimeline,
+  type ExperienceView,
+} from "@/lib/experience";
+
+const experienceTimelines = {
+  work: { experience: "work", currentRole, entries: experiences },
+  education: { experience: "education", entries: education },
+} satisfies Record<ExperienceView, ExperienceTimeline>;
 
 const siteUrl = "https://loganpritchett.me/";
 const pageTitle = `${personal.name} - ${personal.title}`;
@@ -29,9 +34,6 @@ export const Route = createFileRoute("/")({
   },
   ssr: true,
   staleTime: Infinity,
-  loader: () => {
-    return { timelines: getExperienceTimelines() };
-  },
   head: () => ({
     meta: [
       { title: pageTitle },
@@ -54,12 +56,14 @@ export const Route = createFileRoute("/")({
     ],
     links: [{ rel: "canonical", href: siteUrl }],
   }),
+  headers: () => ({
+    "Cache-Control":
+      "public, max-age=0, s-maxage=31536000, stale-while-revalidate=86400",
+  }),
   component: Home,
 });
 
 function Home() {
-  const { timelines } = Route.useLoaderData();
-
   return (
     <div className="field-manual min-h-screen">
       <main id="main-content" tabIndex={-1}>
@@ -141,27 +145,24 @@ function Home() {
             <figure className="manual-portrait">
               <img
                 src={personal.avatar}
+                srcSet="/images/profile-280.webp 280w, /images/profile-560.webp 560w"
+                sizes="(max-width: 700px) 110px, 280px"
                 alt="Logan Pritchett smiling in a blue-lit room"
-                width={953}
-                height={953}
+                width={560}
+                height={560}
                 fetchPriority="high"
+                decoding="async"
               />
             </figure>
           </div>
         </section>
 
         <div className="manual-sections">
-          <Await promise={timelines} fallback={<ExperienceFallback />}>
-            {(data) => (
-              <>
-                <ExperienceTabsFromSearch
-                  timelines={data}
-                  className="manual-timeline"
-                />
-                <ExperienceStagger />
-              </>
-            )}
-          </Await>
+          <ExperienceTabsFromSearch
+            timelines={experienceTimelines}
+            className="manual-timeline"
+          />
+          <ExperienceStagger />
 
           <section
             id="story"
@@ -228,19 +229,5 @@ function Home() {
       </main>
       <PageStagger />
     </div>
-  );
-}
-
-function ExperienceFallback() {
-  return (
-    <section
-      id="experience"
-      tabIndex={-1}
-      aria-busy="true"
-      aria-label="Loading experience"
-      className="manual-section manual-loading"
-    >
-      <p>Opening work plates…</p>
-    </section>
   );
 }

@@ -182,6 +182,7 @@ function TimelineLogoMarker({
             height={TIMELINE_MARKER_SIZE_PX}
             loading="lazy"
             decoding="async"
+            fetchPriority="low"
             className={cn(
               "h-full w-full",
               logoFill ? "object-cover" : "object-contain p-1",

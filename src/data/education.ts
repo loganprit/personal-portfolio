@@ -23,7 +23,7 @@ export const education: Education[] = [
       "HTML",
       "CSS",
     ],
-    logo: "/logos/chegg.png",
+    logo: "/logos/chegg.webp",
   },
   {
     institution: "University of Louisiana at Lafayette",
@@ -37,6 +37,6 @@ export const education: Education[] = [
       "Operated and maintained GC/MS and Shimadzu TOC analytical instruments",
     ],
     technologies: ["MATLAB", "GC/MS", "Process Simulation"],
-    logo: "/logos/ull.png",
+    logo: "/logos/ull.webp",
   },
 ];

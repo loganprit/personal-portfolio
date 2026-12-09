@@ -5,17 +5,15 @@ import {
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router";
-import { initializeAnalytics } from "@/lib/analytics";
-import { SpeedInsights } from "@vercel/speed-insights/react";
+import { initializeAnalytics, scheduleAfterLoad } from "@/lib/analytics";
 import { PageTransition } from "@/components/shared/PageTransition";
 import { NotFound } from "@/components/shared/NotFound";
 import { SiteNav } from "@/components/shared/SiteNav";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { themeScript } from "@/lib/theme-script";
 import sansFontUrl from "../styles/fonts/SpaceGroteskLatin.woff2?url";
-import courierPrimeLatin400Url from "@fontsource/courier-prime/latin-400.css?url";
-import courierPrimeLatin700Url from "@fontsource/courier-prime/latin-700.css?url";
-import globalsCssUrl from "../styles/globals.css?url";
+import courierPrimeFontUrl from "@fontsource/courier-prime/files/courier-prime-latin-400-normal.woff2?url";
+import inlineStyles from "../styles/globals.css?inline-ssr";
 
 export const Route = createRootRoute({
   ssr: true,
@@ -35,7 +33,8 @@ export const Route = createRootRoute({
       { title: "Logan Pritchett - Software Engineer" },
     ],
     links: [
-      { rel: "icon", href: "/favicon.ico" },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon-source.svg" },
+      { rel: "icon", href: "/favicon.ico", sizes: "any" },
       {
         rel: "preload",
         href: sansFontUrl,
@@ -43,10 +42,23 @@ export const Route = createRootRoute({
         type: "font/woff2",
         crossOrigin: "anonymous",
       },
-      { rel: "stylesheet", href: courierPrimeLatin400Url },
-      { rel: "stylesheet", href: courierPrimeLatin700Url },
-      { rel: "stylesheet", href: globalsCssUrl },
+      {
+        rel: "preload",
+        href: courierPrimeFontUrl,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
+      ...(import.meta.env.DEV
+        ? [{ rel: "stylesheet", href: "/src/styles/globals.css" }]
+        : []),
     ],
+  }),
+  headers: () => ({
+    Link: [
+      `<${sansFontUrl}>; rel=preload; as=font; type="font/woff2"; crossorigin`,
+      `<${courierPrimeFontUrl}>; rel=preload; as=font; type="font/woff2"; crossorigin`,
+    ].join(", "),
   }),
   component: RootLayout,
   notFoundComponent: NotFound,
@@ -55,7 +67,15 @@ export const Route = createRootRoute({
 
 function RootLayout() {
   useEffect(() => {
-    void initializeAnalytics();
+    if (!import.meta.env.PROD) return;
+    return scheduleAfterLoad(() => {
+      void initializeAnalytics();
+      void import("@vercel/speed-insights")
+        .then(({ injectSpeedInsights }) => {
+          injectSpeedInsights({ framework: "tanstack-start" });
+        })
+        .catch(() => undefined);
+    });
   }, []);
 
   return (
@@ -64,10 +84,16 @@ function RootLayout() {
       <PageTransition>
         <Outlet />
       </PageTransition>
-      {import.meta.env.PROD && <SpeedInsights />}
     </ThemeProvider>
   );
 }
+
+const INLINE_STYLE_HTML = {
+  __html:
+    import.meta.env.SSR || !("document" in globalThis)
+      ? inlineStyles
+      : (document.getElementById("app-styles")?.textContent ?? ""),
+};
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   return (
@@ -75,6 +101,13 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <HeadContent />
+        {!import.meta.env.DEV && (
+          <style
+            id="app-styles"
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={INLINE_STYLE_HTML}
+          />
+        )}
       </head>
       <body className="antialiased">
         {children}

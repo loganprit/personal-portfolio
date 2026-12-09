@@ -28,7 +28,7 @@ export const experiences: WorkExperience[] = [
       "Express.js",
       "MongoDB",
     ],
-    logo: "/logos/floqast.png",
+    logo: "/logos/floqast.webp",
     logoFill: true,
   },
   {
@@ -49,7 +49,7 @@ export const experiences: WorkExperience[] = [
       "Foxboro I/A",
       "Microsoft Visio",
     ],
-    logo: "/logos/valero.svg",
+    logo: "/logos/valero.webp",
   },
   {
     title: "Process Engineering Intern",
@@ -65,7 +65,7 @@ export const experiences: WorkExperience[] = [
       "Automated chemical usage tracking for refinery-wide chemical management",
     ],
     technologies: ["Microsoft Excel", "PI ProcessBook", "Petro-SIM"],
-    logo: "/logos/valero.svg",
+    logo: "/logos/valero.webp",
   },
   {
     title: "Research Apprentice",
@@ -81,6 +81,6 @@ export const experiences: WorkExperience[] = [
       "Conducted zeolite cracking optimization studies to determine ideal production parameters",
     ],
     technologies: ["GC/MS", "TOC Analyzer", "Catalytic Reactor", "LIMS"],
-    logo: "/logos/ull.png",
+    logo: "/logos/ull.webp",
   },
 ];
