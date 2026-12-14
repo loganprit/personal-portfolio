@@ -1,7 +1,8 @@
 # Repository Guardrails
 
 TanStack Start portfolio for loganpritchett.me. `bun run check` runs formatting,
-lint, types, tests (including `tools/tests/guardrails.test.ts`), and the build.
+lint, types, tests (including `tools/tests/guardrails.test.ts`), the build, and
+the performance budget.
 It must pass before you finish source changes; instruction-only edits need only
 relevant checks. Report anything you couldn't verify.
 
@@ -36,7 +37,3 @@ relevant checks. Report anything you couldn't verify.
 - Merge only when Logan has authorized it (an existing explicit instruction
   counts), after confirming the PR base, passing required checks, resolved
   review threads, and approval of the current head.
-
-## Keep going
-
-Before you stop, ask yourself: "Is there a next step the user would want me to take?" If so, keep going until the requested work is complete. Stay within the user's authorized scope and pause when required approval or missing information blocks the next step.

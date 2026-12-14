@@ -17,8 +17,13 @@
 # typescript
 *.tsbuildinfo
 
-# AI tool configs
-.agents/
+# AI tool configs (repo-authored skills are tracked; installed upstream skills are not)
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/autonomous-start/
+!.agents/skills/portfolio-guidelines/
+!.agents/skills/verify/
 .claude/
 .codex/
 .pi/
