@@ -2,3 +2,6 @@ suppress_unstable_features_warning = true
 
 [features]
 hooks = true
+
+[mcp_servers.posthog]
+url = "https://mcp.posthog.com/mcp?readonly=true"
