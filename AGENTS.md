@@ -37,3 +37,9 @@ relevant checks. Report anything you couldn't verify.
 - Merge only when Logan has authorized it (an existing explicit instruction
   counts), after confirming the PR base, passing required checks, resolved
   review threads, and approval of the current head.
+
+## Code Review Rules
+
+- Layout or color changes must hold at 320px, on both sides of the 560px and 900px breakpoints, at short desktop heights such as 1024x600, and in both themes, including hover. Check selector specificity against the existing media-query rules, which often win.
+- `/api/resume` keeps serving the canonical resume with its download and cache headers. Don't replace it with a redirect or a bundled copy.
+- Use Bun for scripts and tools, never npm or npx. Version pins, hook entries and config paths must point to files that exist in the repo.
