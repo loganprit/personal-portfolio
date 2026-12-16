@@ -41,5 +41,5 @@ relevant checks. Report anything you couldn't verify.
 ## Code Review Rules
 
 - Layout or color changes must hold at 320px, on both sides of the 560px and 900px breakpoints, at short desktop heights such as 1024x600, and in both themes, including hover. Check selector specificity against the existing media-query rules, which often win.
-- `/api/resume` keeps serving the canonical resume with its download and cache headers. Don't replace it with a redirect or a bundled copy.
+- `/api/resume` stays a 302 redirect to the hosted `/resume.pdf` with `Cache-Control: no-cache`, as `tools/tests/resume.test.mjs` asserts. Don't make it fetch, proxy or bundle a copy of the PDF.
 - Use Bun for scripts and tools, never npm or npx. Version pins, hook entries and config paths must point to files that exist in the repo.
