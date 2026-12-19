@@ -1,9 +1,4 @@
-User-agent: ClaudeBot
-User-agent: Claude-SearchBot
-User-agent: Claude-User
-Disallow: /
-
 User-agent: *
-Allow: /
+Disallow: /
 
 Sitemap: https://loganpritchett.me/sitemap.xml
